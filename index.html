@@ -82,6 +82,7 @@ textarea{width:100%;min-height:190px;font:14px/1.5 "Gowun Dodum";padding:10px;bo
 .gpick button{background:var(--paper2);color:var(--ink);border:2px solid var(--line);font-size:20px;min-height:56px;position:relative}
 .gpick button.sel{background:var(--red);color:#fff;border-color:var(--red)}
 .gpick button small{display:block;font:12px "Gowun Dodum";opacity:.8}
+.nums{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}.nums b{font-weight:400;white-space:nowrap;flex:none}.nums input{flex:1;width:auto}
 .link{background:none;color:var(--mute);text-decoration:underline;font:15px "Gowun Dodum";min-height:40px;margin-top:6px}
 </style>
 <div class="wrap" id="G">
@@ -131,7 +132,7 @@ textarea{width:100%;min-height:190px;font:14px/1.5 "Gowun Dodum";padding:10px;bo
 
 <div class="ov" id="setup"><div class="box">
 <h2 id="setupTitle">몇 명이 할까요?</h2>
-<p class="hint">학생 번호를 넣으면 말에 번호가 표시돼요(안 넣어도 돼요).</p>
+<p class="hint">말은 색깔로 구분해요. 자기 말 칸에 <b>자기 번호</b>를 쓰면 말에 번호가 표시돼요(안 써도 돼요).</p>
 <div class="cnt" id="cnt"></div>
 <div class="nums" id="nums"></div>
 <p class="small" id="poolInfo"></p>
@@ -261,7 +262,7 @@ function drawBoard(i){BI=((+i||0)%BOARDS.length+BOARDS.length)%BOARDS.length;con
  Object.entries(SNK).forEach(([a,b],si)=>s+=snakeSVG(T,a,b,si));
  $('art').innerHTML=s}
 
-const COL=['#c0392b','#1f5fa8','#2e8b57','#d9a21b','#7b3fa0','#e07b39'];
+const COL=['#c0392b','#1f5fa8','#2e8b57','#d9a21b','#7b3fa0','#e07b39'],CN=['빨강','파랑','초록','노랑','보라','주황'];
 const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -286,13 +287,13 @@ drawBoard(0);
 const pip={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const die=n=>{$('die').innerHTML=[...Array(9)].map((_,i)=>`<span class="${pip[n].includes(i)?'on':''}"></span>`).join('')};die(1);
 const S={code:null,g:null,ref:null,R:null,round:null,offline:false,players:[],turn:0,busy:false,count:4,deck:[],sig:'',fin:false};
-const name=p=>p.num?`${p.num}번`:`${p.i+1}번 말`;
+const name=p=>p.num?`${p.num}번`:`${CN[p.i]} 말`;
 const log=t=>{const li=document.createElement('li');li.textContent=t;$('log').prepend(li)};
 const ov=(id,on)=>$(id).classList.toggle('show',on);
 
 function draw(){
  const off=[[-9,-9],[9,-9],[-9,9],[9,9],[0,-12],[0,12]],P=S.players;
- $('toks').innerHTML=P.map((p,i)=>{const[x,y]=xy(Math.max(1,p.pos));return`<div class="tok${i===S.turn?' now':''}" style="background:${p.c};left:calc(${x/10}% + ${off[i][0]}px);top:calc(${y/5}% + ${off[i][1]}px)">${esc(p.num||i+1)}</div>`}).join('');
+ $('toks').innerHTML=P.map((p,i)=>{const[x,y]=xy(Math.max(1,p.pos));return`<div class="tok${i===S.turn?' now':''}" style="background:${p.c};left:calc(${x/10}% + ${off[i][0]}px);top:calc(${y/5}% + ${off[i][1]}px)">${esc(p.num||'')}</div>`}).join('');
  $('plist').innerHTML=P.map(p=>`<li><i style="background:${p.c}"></i><span class="jua">${esc(name(p))}</span><span class="bar"><div style="width:${Math.max(1,p.pos)/N*100}%"></div></span><em>${Math.max(1,p.pos)}칸</em></li>`).join('');
  const p=P[S.turn];if(p)$('turn').innerHTML=`<i style="background:${p.c}"></i>${esc(name(p))} 차례`}
 
@@ -343,7 +344,7 @@ function renderSetup(){
  $('cnt').innerHTML=[2,3,4,5,6].map(k=>`<button class="${k===S.count?'sel':''}" data-k="${k}">${k}명</button>`).join('');
  $('cnt').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.count=+b.dataset.k;renderSetup()});
  const old=[...$('nums').querySelectorAll('input')].map(x=>x.value);
- $('nums').innerHTML=[...Array(S.count)].map((_,i)=>`<label><i style="background:${COL[i]}"></i><input id="n${i}" inputmode="numeric" maxlength="3" placeholder="${i+1}번 말 번호" value="${esc(old[i]||'')}"></label>`).join('');
+ $('nums').innerHTML=[...Array(S.count)].map((_,i)=>`<label><i style="background:${COL[i]}"></i><b>${CN[i]}</b><input id="n${i}" inputmode="numeric" maxlength="3" placeholder="자기 번호 쓰기" value="${esc(old[i]||'')}"></label>`).join('');
  $('poolInfo').textContent='문제: '+poolOf(S.R).label}
 function openSetup(){S.busy=false;S.fin=false;$('roll').disabled=false;
  $('setupTitle').textContent=S.offline?'몇 명이 할까요?':`${S.g}모둠 · 몇 명이 할까요?`;renderSetup();ov('setup',true)}
@@ -417,7 +418,7 @@ function teacherInit(){
    if(!g||g.round!==R.round)return`<div class="gcard idle"><h3>${k}모둠<span>기다리는 중</span></h3></div>`;
    const P=arr(g.players),rk=fins.indexOf(k);
    return`<div class="gcard${rk>=0?' fin':''}"><h3>${k}모둠${rk>=0?`<span class="rank">${rk+1}등 도착</span>`:`<span>${P.length}명 놀이 중</span>`}</h3>
-   <ul class="plist">${P.map((p,j)=>`<li><i style="background:${COL[j]}"></i><span class="jua">${esc(p.n?p.n+'번':(j+1)+'번 말')}</span><span class="bar"><div style="width:${Math.max(1,+p.pos||1)/N*100}%"></div></span><em>${Math.max(1,+p.pos||1)}칸</em></li>`).join('')}</ul>
+   <ul class="plist">${P.map((p,j)=>`<li><i style="background:${COL[j]}"></i><span class="jua">${esc(p.n?p.n+'번':CN[j]+' 말')}</span><span class="bar"><div style="width:${Math.max(1,+p.pos||1)/N*100}%"></div></span><em>${Math.max(1,+p.pos||1)}칸</em></li>`).join('')}</ul>
    ${g.fin?`<p class="small" style="margin:8px 0 0">${esc(g.fin)} 도착!</p>`:''}</div>`}).join('')}
  $('tRound').onclick=()=>{if(T.ref&&confirm('모든 모둠을 새 판으로 시작할까요? 모둠 기기도 처음 화면으로 돌아가요.'))T.ref.update({round:(T.R.round||1)+1,groups:null})};
  $('tNew').onclick=async()=>{if(!confirm('새 방을 만들까요? 학생들은 새 번호로 다시 들어와야 해요.'))return;try{open(await withTimeout(newRoom()))}catch(e){warn('방을 만들지 못했어요. ('+esc(e.message||e)+')')}};
