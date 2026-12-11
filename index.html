@@ -31,18 +31,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .top p{margin:0;color:var(--mute)}
 .game{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
 @media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
-.board{position:relative;aspect-ratio:2/1;border-radius:14px;overflow:hidden;box-shadow:0 0 0 3px var(--ink),0 10px 0 -2px var(--line);background:var(--paper)}
+.board{position:relative;aspect-ratio:2/1;border-radius:14px;overflow:hidden;box-shadow:0 0 0 3px var(--ink),0 10px 0 -2px var(--line);background:var(--c1);transition:background .3s}
 .cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(5,1fr)}
-.cell{position:relative;border:1px solid var(--line);background:var(--paper)}
-.cell:nth-child(odd){background:var(--paper2)}
+.cell{position:relative;border:1px solid var(--cl);background:var(--c1)}
+.cell:nth-child(odd){background:var(--c2)}
 .labels{position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(5,1fr);pointer-events:none;z-index:2}
 .labels>div{position:relative}
-.labels span{position:absolute;left:3px;top:3px;padding:0 5px;border-radius:6px;background:color-mix(in srgb,var(--paper) 88%,transparent);font:400 clamp(10px,1.4vw,15px)/1.35 "Jua",sans-serif;color:var(--mute)}
+.labels span{position:absolute;left:3px;top:3px;padding:0 5px;border-radius:6px;background:color-mix(in srgb,var(--labbg) 88%,transparent);font:400 clamp(10px,1.4vw,15px)/1.35 "Jua",sans-serif;color:var(--lab)}
 .labels span:empty{visibility:hidden}
 .labels i{position:absolute;right:6%;bottom:8%;width:38%;aspect-ratio:1;border-radius:50%;background:var(--gold);border:2px solid #fff8;color:#2b2118;display:grid;place-items:center;font:400 clamp(11px,1.8vw,22px) "Jua";font-style:normal;box-shadow:0 2px 4px #0003}
-.cell.end{background:var(--red)!important}
+.cell.end{background:var(--end)!important}
 .cell.end::after{content:"도착";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:400 clamp(11px,1.8vw,20px) "Jua"}
-.cell.start::after{content:"출발";position:absolute;right:4px;bottom:2px;font:400 clamp(9px,1.2vw,13px) "Jua";color:var(--red)}
+.cell.start::after{content:"출발";position:absolute;right:4px;bottom:2px;font:400 clamp(9px,1.2vw,13px) "Jua";color:var(--lab)}
 .board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .tok{position:absolute;width:5.2%;aspect-ratio:1;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 4px #0006;transform:translate(-50%,-50%);transition:left .2s,top .2s;display:grid;place-items:center;color:#fff;font:400 clamp(8px,1.3vw,14px) "Jua";z-index:4}
 .tok.now{outline:3px solid var(--gold);z-index:5}
@@ -156,6 +156,10 @@ textarea{width:100%;min-height:190px;font:14px/1.5 "Gowun Dodum";padding:10px;bo
 .gcard h3{font:400 24px "Jua";margin:0 0 8px;display:flex;align-items:center;gap:8px}
 .gcard h3 span{margin-left:auto;font-size:15px;color:var(--mute)}
 .rank{background:var(--gold);color:#2b2118;border-radius:999px;padding:0 10px;font-size:16px!important}
+.themes{display:grid;gap:6px}
+.themes button{display:flex;align-items:center;gap:10px;background:var(--paper2);color:var(--ink);border:2px solid var(--line);text-align:left;font-size:17px;padding:4px 10px}
+.themes button.sel{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.sw{display:flex;gap:3px;flex:none}.sw i{width:16px;height:22px;border-radius:5px;border:1px solid #0003}
 .ttitle{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;margin-bottom:16px}
 .ttitle h1{font-size:clamp(30px,4.5vw,42px);line-height:1.05;margin:0;color:var(--red)}
 </style>
@@ -167,6 +171,7 @@ textarea{width:100%;min-height:190px;font:14px/1.5 "Gowun Dodum";padding:10px;bo
 <div class="card"><div class="small">방 번호</div><div class="bigcode" id="tCode">····</div>
 <div class="small">학생 주소</div><div class="url" id="tUrl"></div>
 <div class="row"><button class="ghost" id="tRound">새 판 시작</button><button class="ghost" id="tNew">새 방 만들기</button></div></div>
+<div class="card"><div class="jua" style="font-size:20px">판 모양</div><p class="small" style="margin:2px 0 8px">새 방을 만들면 바뀌어요. 눌러서 직접 골라도 돼요.</p><div class="themes" id="tThemes"></div></div>
 <div class="card"><div class="jua" style="font-size:20px">문제 범위</div>
 <div class="units" id="tUnits"></div>
 <details id="tCustomBox"><summary>직접 낸 문제 쓰기</summary>
@@ -196,7 +201,66 @@ const firebaseConfig = {
 const ROOT='snakeRooms/';
 const SETS={"ancient": {"name": "고대 (선사~고조선·여러 나라)", "qs": [["돌을 깨뜨려 만든 도구를 쓰던 시대는?", ["구석기 시대", "신석기 시대", "청동기 시대", "철기 시대"], 0], ["구석기 시대의 대표적인 도구는?", ["주먹도끼", "반달 돌칼", "청동 거울", "빗살무늬 토기"], 0], ["구석기 시대 사람들이 살던 곳은?", ["동굴이나 막집", "기와집", "초가집", "성"], 0], ["구석기 시대 사람들은 어떻게 먹을거리를 얻었나요?", ["사냥과 채집", "벼농사", "시장에서 사기", "가축 시장"], 0], ["돌을 갈아서 만든 도구를 처음 쓴 시대는?", ["구석기 시대", "신석기 시대", "청동기 시대", "철기 시대"], 1], ["신석기 시대의 대표 토기는?", ["빗살무늬 토기", "민무늬 토기", "청자", "백자"], 0], ["신석기 시대에 처음 시작된 것은?", ["농사와 정착 생활", "불 사용", "철 무기 사용", "글자 사용"], 0], ["신석기 시대 사람들이 땅을 파고 지은 집은?", ["움집", "막집", "한옥", "궁궐"], 0], ["실을 뽑을 때 쓴 신석기 시대 도구는?", ["가락바퀴", "주먹도끼", "비파형 동검", "덩이쇠"], 0], ["곡식을 갈 때 쓴 신석기 시대 도구는?", ["갈판과 갈돌", "청동 방울", "반달 돌칼", "찍개"], 0], ["곡식의 이삭을 자를 때 쓴 청동기 시대 도구는?", ["반달 돌칼", "주먹도끼", "가락바퀴", "청동 검"], 0], ["청동기 시대 지배자의 무덤은?", ["고인돌", "무령왕릉", "첨성대", "석굴암"], 0], ["청동기 시대의 토기는?", ["민무늬 토기", "빗살무늬 토기", "청자", "분청사기"], 0], ["청동 거울·청동 방울은 주로 누가 썼을까요?", ["제사를 지내는 지배자", "농사짓는 백성", "어린아이", "노비"], 0], ["청동기 시대에 생긴 변화로 알맞은 것은?", ["지배하는 사람과 지배받는 사람이 생김", "처음으로 불을 씀", "모두가 똑같이 살았음", "동굴에서만 삶"], 0], ["우리 역사에서 처음 세워진 나라는?", ["고조선", "고구려", "부여", "신라"], 0], ["고조선을 세운 사람은?", ["단군왕검", "주몽", "온조", "박혁거세"], 0], ["'널리 인간을 이롭게 하라'는 고조선의 건국 이념은?", ["홍익인간", "화랑도", "탕평책", "실학"], 0], ["고조선 사회를 다스리던 법은?", ["8조법", "경국대전", "대전통편", "헌법"], 0], ["고조선 사람들이 만든 대표적인 청동 검은?", ["비파형 동검", "세형 동검", "칠지도", "환두대도"], 0], ["8조법에 담긴 내용으로 알맞은 것은?", ["남을 죽인 사람은 사형에 처한다", "모든 사람은 과거를 본다", "왕은 백성이 뽑는다", "세금은 내지 않는다"], 0], ["고조선을 멸망시킨 나라는?", ["한나라", "당나라", "수나라", "일본"], 0], ["고조선이 무너진 뒤 만주 쑹화강 근처에 세워진 나라는?", ["부여", "가야", "신라", "발해"], 0], ["삼한(마한·진한·변한)이 있던 곳은?", ["한반도 남쪽", "만주 북쪽", "제주도만", "일본"], 0], ["철기 시대에 새로 널리 쓰인 것은?", ["쇠로 만든 농기구와 무기", "주먹도끼", "빗살무늬 토기", "막집"], 0]]}, "threek": {"name": "삼국 시대 (통일 신라·발해 포함)", "qs": [["고구려를 세운 사람은?", ["주몽", "온조", "박혁거세", "김수로"], 0], ["백제를 세운 사람은?", ["주몽", "온조", "박혁거세", "김수로"], 1], ["신라를 세운 사람은?", ["주몽", "온조", "박혁거세", "김수로"], 2], ["금관가야를 세운 사람은?", ["주몽", "온조", "박혁거세", "김수로"], 3], ["영토를 크게 넓혀 이름에 '땅을 넓혔다'는 뜻이 담긴 고구려 왕은?", ["광개토대왕", "장수왕", "진흥왕", "근초고왕"], 0], ["도읍을 평양으로 옮기고 남쪽으로 영토를 넓힌 고구려 왕은?", ["근초고왕", "장수왕", "성왕", "진흥왕"], 1], ["광개토대왕의 업적을 새겨 놓은 비석은?", ["북한산 순수비", "광개토대왕릉비", "첨성대", "칠지도"], 1], ["4세기에 백제의 전성기를 이끈 왕은?", ["근초고왕", "장수왕", "무령왕", "진흥왕"], 0], ["도읍을 사비(부여)로 옮긴 백제 왕은?", ["온조왕", "근초고왕", "성왕", "광개토대왕"], 2], ["한강 유역을 차지하고 영토를 크게 넓힌 신라 왕은?", ["진흥왕", "장수왕", "근초고왕", "박혁거세"], 0], ["진흥왕이 넓힌 땅을 돌아보고 세운 비석은?", ["광개토대왕릉비", "순수비", "칠지도", "금동대향로"], 1], ["신라에서 청소년들이 함께 무예와 학문을 익힌 단체는?", ["화랑도", "향약", "서원", "의병"], 0], ["별과 하늘을 관측하던 신라의 건축물은?", ["첨성대", "석굴암", "안시성", "무령왕릉"], 0], ["첨성대를 세운 신라의 여왕은?", ["선덕여왕", "진덕여왕", "진성여왕", "소서노"], 0], ["가야가 특히 유명했던 자원은?", ["철", "소금", "비단", "금"], 0], ["가야는 어떤 모습의 나라였나요?", ["여러 작은 나라가 모인 연맹", "왕 한 명이 다스린 큰 나라", "섬나라", "고구려의 한 지방"], 0], ["삼국이 한강 유역을 차지하려 한 까닭으로 알맞은 것은?", ["땅이 기름지고 중국과 교류하기 좋아서", "사막이 넓어서", "눈이 많이 와서", "산이 높아 숨기 좋아서"], 0], ["삼국 가운데 한강 유역을 가장 먼저 차지해 발전한 나라는?", ["고구려", "백제", "신라", "가야"], 1], ["무령왕릉은 어느 나라 왕의 무덤인가요?", ["고구려", "백제", "신라", "가야"], 1], ["춤추는 사람들이 그려진 무용총 벽화는 어느 나라 것인가요?", ["고구려", "백제", "신라", "가야"], 0], ["백제 금동대향로는 어느 나라 문화유산인가요?", ["고구려", "백제", "신라", "가야"], 1], ["신라의 도읍은 지금의 어디인가요?", ["평양", "공주", "경주", "서울"], 2], ["살수에서 수나라 군대를 크게 물리친 고구려 장군은?", ["을지문덕", "계백", "김유신", "강감찬"], 0], ["안시성에서 당나라 군대를 막아 낸 나라는?", ["고구려", "백제", "신라", "가야"], 0], ["삼국 통일을 위해 신라가 손잡은 나라는?", ["당나라", "수나라", "일본", "거란"], 0], ["당나라와 손잡는 외교를 펼치고 뒤에 왕(태종 무열왕)이 된 사람은?", ["김춘추", "김유신", "계백", "을지문덕"], 0], ["황산벌에서 결사대 5천 명으로 신라군과 싸운 백제 장군은?", ["계백", "김유신", "을지문덕", "연개소문"], 0], ["삼국 가운데 가장 먼저 멸망한 나라는?", ["백제", "고구려", "신라", "당"], 0], ["신라가 당나라 군대를 몰아낸 싸움은?", ["매소성·기벌포 전투", "살수 대첩", "귀주 대첩", "한산도 대첩"], 0], ["삼국 통일을 완성하고 바다의 용이 되어 나라를 지키겠다고 한 왕은?", ["문무왕", "진흥왕", "법흥왕", "장수왕"], 0], ["통일 신라 때 지어진 불교 문화유산은?", ["불국사와 석굴암", "경복궁", "수원 화성", "첨성대"], 0], ["'에밀레종'으로도 불리는 통일 신라의 종은?", ["성덕 대왕 신종", "보신각종", "상원사 동종", "에밀레 북"], 0], ["청해진을 세워 바다 무역을 이끈 사람은?", ["장보고", "최치원", "원효", "대조영"], 0], ["고구려 사람들을 이끌고 발해를 세운 사람은?", ["대조영", "왕건", "궁예", "견훤"], 0], ["발해가 이어받았다고 밝힌 나라는?", ["고구려", "백제", "신라", "가야"], 0], ["발해를 부르던 '바다 동쪽의 번성한 나라'라는 이름은?", ["해동성국", "코리아", "조선", "삼한"], 0], ["당나라에서 과거에 합격해 글솜씨로 이름을 떨친 신라 사람은?", ["최치원", "장보고", "김유신", "원효"], 0], ["불교를 백성들에게 쉽게 널리 알린 신라의 스님은?", ["원효", "의천", "지눌", "서산 대사"], 0]]}, "silla": {"name": "신라 삼국통일", "qs": [["신라와 손잡고 백제를 공격한 나라는?", ["당", "왜", "수"], 0], ["백제가 멸망한 해는?", ["660년", "668년", "676년"], 0], ["황산벌에서 결사대를 이끌고 신라군에 맞선 백제 장군은?", ["계백", "김유신", "을지문덕"], 0], ["황산벌 전투에서 신라군을 이끈 장군은?", ["김유신", "계백", "연개소문"], 0], ["홀로 백제 진영에 뛰어들어 신라군의 사기를 높인 어린 화랑은?", ["관창", "김춘추", "계백"], 0], ["당과 동맹을 맺기 위해 당에 건너간 신라 인물은?", ["김춘추", "관창", "김유신"], 0], ["김춘추는 뒤에 어떤 왕이 되었나요?", ["태종 무열왕", "문무왕", "진흥왕"], 0], ["고구려가 멸망한 해는?", ["668년", "660년", "676년"], 0], ["연개소문이 죽은 뒤 고구려에서 일어난 일은?", ["아들들이 권력 다툼을 벌였다", "신라와 동맹을 맺었다", "수도를 한강으로 옮겼다"], 0], ["당이 백제·고구려 땅까지 차지하려 하자 신라가 한 일은?", ["당과 전쟁을 벌였다", "당에 항복했다", "왜와 손잡았다"], 0], ["신라가 당군을 크게 물리친 싸움으로 알맞은 것은?", ["매소성·기벌포 전투", "살수·안시성 전투", "황산벌·평양성 전투"], 0], ["신라가 당을 몰아내고 삼국 통일을 이룬 해는?", ["676년", "668년", "660년"], 0], ["삼국 통일을 완성한 신라의 왕은?", ["문무왕", "진흥왕", "법흥왕"], 0], ["삼국 통일의 한계로 알맞은 것은?", ["외세(당)의 힘을 빌렸다", "백성의 수가 늘었다", "문화가 하나로 어우러졌다"], 0], ["삼국 통일의 의의로 알맞은 것은?", ["민족 문화가 발전하는 바탕이 되었다", "고구려 땅을 모두 차지했다", "당의 지배를 받게 되었다"], 0]]}, "goryeo": {"name": "고려 시대", "qs": [["고려를 세운 사람은?", ["왕건", "이성계", "궁예", "견훤"], 0], ["고려의 도읍은?", ["개경", "한양", "경주", "평양"], 0], ["후삼국을 통일한 나라는?", ["고려", "후백제", "후고구려", "발해"], 0], ["후백제를 세운 사람은?", ["견훤", "궁예", "왕건", "대조영"], 0], ["과거 제도를 처음 실시한 고려 왕은?", ["광종", "태조", "공민왕", "성종"], 0], ["말솜씨로 거란 장수와 담판을 지어 강동 6주를 얻은 사람은?", ["서희", "강감찬", "윤관", "최영"], 0], ["귀주에서 거란군을 크게 물리친 장군은?", ["강감찬", "을지문덕", "이순신", "권율"], 0], ["별무반을 만들어 여진을 정벌한 사람은?", ["윤관", "서희", "최무선", "정몽주"], 0], ["몽골이 쳐들어오자 고려 정부가 도읍을 옮긴 곳은?", ["강화도", "제주도", "울릉도", "거제도"], 0], ["몽골에 끝까지 맞서 싸운 고려의 군대는?", ["삼별초", "별무반", "화랑도", "의병"], 0], ["부처의 힘으로 몽골을 물리치려는 마음을 담아 만든 것은?", ["팔만대장경", "직지심체요절", "훈민정음", "경국대전"], 0], ["팔만대장경판이 보관된 절은?", ["해인사", "불국사", "통도사", "부석사"], 0], ["현재 남아 있는 세계에서 가장 오래된 금속 활자 책은?", ["직지심체요절", "팔만대장경", "삼국사기", "동의보감"], 0], ["무늬를 파낸 자리에 다른 흙을 채워 만든 고려의 도자기는?", ["상감 청자", "분청사기", "백자", "빗살무늬 토기"], 0], ["외국 상인들이 드나든 고려의 국제 무역항은?", ["벽란도", "청해진", "제물포", "부산포"], 0], ["'코리아'라는 이름이 나온 나라는?", ["고려", "고구려", "조선", "신라"], 0], ["화약과 화포를 만들어 왜구를 물리친 사람은?", ["최무선", "장영실", "문익점", "최영"], 0], ["원나라에서 목화씨를 들여와 백성들이 따뜻한 옷을 입게 한 사람은?", ["문익점", "최무선", "정몽주", "정도전"], 0], ["원나라의 간섭에서 벗어나려고 개혁을 펼친 고려 왕은?", ["공민왕", "광종", "태조", "성종"], 0], ["위화도에서 군대를 돌려 권력을 잡은 장군은?", ["이성계", "최영", "강감찬", "윤관"], 0], ["끝까지 고려를 지키려다 선죽교에서 죽임을 당한 사람은?", ["정몽주", "정도전", "이방원", "최무선"], 0], ["고려 시대 김부식이 쓴 역사책은?", ["삼국사기", "삼국유사", "고려사", "조선왕조실록"], 0], ["일연 스님이 단군 이야기를 담아 쓴 역사책은?", ["삼국유사", "삼국사기", "동국통감", "발해고"], 0], ["고려 시대 무신들이 권력을 잡은 사건은?", ["무신 정변", "갑신정변", "위화도 회군", "임진왜란"], 0], ["고려를 침입한 나라가 아닌 것은?", ["청나라", "거란", "여진", "몽골"], 0]]}, "joseon": {"name": "조선 시대 (개항·대한 제국 포함)", "qs": [["고려 말, 요동으로 가던 이성계가 군대를 돌려 개경으로 돌아와 권력을 잡은 사건은?", ["위화도 회군", "행주 대첩", "갑신정변", "병자호란"], 0], ["이성계가 새 나라 조선을 세운 해는?", ["1392년", "1592년", "1636년", "1876년"], 0], ["태조 이성계가 옮긴 조선의 수도는?", ["한양(한성)", "개경", "평양", "경주"], 0], ["한양이 수도로 알맞았던 까닭으로 옳은 것은?", ["한강이 흘러 교통이 편리하고 산으로 둘러싸여 외적을 막기 좋았다", "바다 한가운데 섬이라 외적이 오지 못했다", "넓은 평야만 있어 산이 하나도 없었다", "중국의 수도와 가장 가까웠다"], 0], ["성종 때 완성한 조선의 기본 법전은?", ["『경국대전』", "『삼강행실도』", "『농사직설』", "『칠정산』"], 0], ["16세 이상 남자가 지니고 다녀 인구수를 파악하고 세금을 걷는 데 쓴 패는?", ["호패", "공명첩", "족보", "상평통보"], 0], ["조선은 전국을 몇 개의 도로 나누었을까?", ["8개", "5개", "10개", "3개"], 0], ["역대 왕과 왕비의 위패를 모시고 제사를 지내던 한양의 건물은?", ["종묘", "사직단", "경복궁", "숭례문"], 0], ["토지의 신과 곡식의 신에게 제사를 지내던 곳은?", ["사직단", "종묘", "성균관", "향교"], 0], ["한양 도성 사대문 이름에 담긴 유교 덕목이 아닌 것은?", ["부(富): 부유함", "인(仁): 어짊", "의(義): 의로움", "예(禮): 예의 바름"], 0], ["세종 때 여진을 몰아내고 4군과 6진을 개척해 영토를 어디까지 넓혔을까?", ["압록강과 두만강", "한강과 낙동강", "대동강과 금강", "요동과 만주 전체"], 0], ["고려 말 성리학을 공부하고 과거를 보아 관리가 된 정치 세력은?", ["신진 사대부", "의병", "실학자", "개화 세력"], 0], ["조선이 나라의 기본 정신으로 삼은 가르침은?", ["유교", "불교", "동학", "실학"], 0], ["유교 책을 공부하거나 관리가 되어 나랏일에 참여하고 국역을 면제받은 신분은?", ["양반", "중인", "상민", "천민"], 0], ["관청에서 일하거나 의학, 법률, 통역 같은 전문적인 일을 한 신분은?", ["중인", "양반", "상민", "천민"], 0], ["농업, 어업, 수공업, 상업을 하며 세금을 내고 군대에 가는 의무를 대부분 맡은 신분은?", ["상민", "양반", "중인", "천민"], 0], ["가장 낮은 신분으로, 대부분 노비였던 신분은?", ["천민", "상민", "중인", "양반"], 0], ["유교의 가르침을 잘 지킨 충신, 효자 이야기를 글과 그림으로 설명한 책은?", ["『삼강행실도』", "『경국대전』", "『농사직설』", "『훈민정음』 해례본"], 0], ["관혼상제 가운데 가장 중요하게 여긴 것은?", ["제례(제사)", "관례", "혼례", "상례"], 0], ["남자는 상투를 틀고 여자는 비녀를 꽂아 어른이 되었음을 알린 의식은?", ["관례", "혼례", "상례", "제례"], 0], ["어린 학생들이 한자와 예의를 배우던 곳으로, 오늘날 초등학교와 비슷한 곳은?", ["서당", "성균관", "향교", "서원"], 0], ["한양에 세운 수준 높은 유교 교육 기관은?", ["성균관", "서당", "향교", "장시"], 0], ["유교의 가르침이 퍼지면서 가족 안에서 나타난 변화로 옳은 것은?", ["제사가 점차 큰아들에게 고정되었다", "딸이 제사를 모두 맡게 되었다", "족보를 중요하게 여기지 않게 되었다", "혼례 뒤 신랑이 신부 집에서 사는 일이 늘었다"], 0], ["조선 시대에는 노력하면 누구나 신분을 쉽게 바꿀 수 있었다.", ["O", "X"], 1], ["세종이 백성을 위해 만든 28자의 우리 글자는?", ["훈민정음", "이두", "한자", "향찰"], 0], ["훈민정음의 모음 '•, ㅡ, ㅣ'는 각각 무엇을 본떠 만들었을까?", ["하늘, 땅, 사람", "해, 달, 별", "산, 물, 나무", "입, 혀, 이"], 0], ["훈민정음의 자음(닿소리)은 무엇의 모양을 본떠 만들었을까?", ["발음 기관", "하늘과 땅", "동물", "한자"], 0], ["비가 내린 양을 측정하는 기구는?", ["측우기", "자격루", "앙부일구", "혼천의"], 0], ["해의 움직임에 따라 변하는 바늘 그림자로 시각을 읽는 해시계는?", ["앙부일구", "자격루", "측우기", "간의"], 0], ["물이 흐르는 것을 이용해 인형이 종과 북을 울려 시각을 알려 준 물시계는?", ["자격루", "앙부일구", "측우기", "혼천의"], 0], ["농민들의 오랜 경험을 모아 우리 땅과 날씨에 맞는 농사법을 정리한 책은?", ["『농사직설』", "『경국대전』", "『삼강행실도』", "『칠정산』"], 0], ["해, 달, 별의 움직임을 관찰해 계절의 변화를 알 수 있게 한 기구는?", ["간의와 혼천의", "측우기와 자격루", "호패와 족보", "거북선과 화포"], 0], ["간의와 혼천의로 관찰한 자료를 바탕으로 펴낸, 조선에 맞는 달력(역법책)은?", ["『칠정산』", "『농사직설』", "『경국대전』", "『홍길동전』"], 0], ["조선 전기 양반들이 검소함을 강조하며 즐긴 도자기는?", ["분청사기와 백자", "화려한 고려청자", "서양식 유리그릇", "민화가 그려진 병풍"], 0], ["조선 전기 양반들이 선비의 올곧은 정신을 나타내려고 즐겨 그린 것은?", ["매화, 난초, 국화, 대나무", "호랑이와 까치", "장터 사람들", "세계 지도"], 0], ["세종이 훈민정음을 만든 까닭으로 알맞은 것은?", ["백성이 쉽게 읽고 쓰게 하려고", "중국과 같은 글자를 쓰려고", "양반만 글을 읽게 하려고", "외국어를 배우게 하려고"], 0], ["1592년 일본이 조선을 침략한 전쟁은?", ["임진왜란", "병자호란", "정묘호란", "청일 전쟁"], 0], ["일본을 통일한 뒤 조선을 침략한 일본의 인물은?", ["도요토미 히데요시", "이성계", "김옥균", "전봉준"], 0], ["임진왜란 때 일본군이 가지고 온 신식 무기는?", ["조총", "화포", "거북선", "활"], 0], ["거북선과 화포, 뛰어난 전술로 일본 수군을 물리친 인물은?", ["이순신", "권율", "김시민", "곽재우"], 0], ["외적의 침입에 맞서 백성이 스스로 조직한 군대는?", ["의병", "관군", "승병", "수군"], 0], ["권율이 이끈 조선군이 크게 승리한 전투는?", ["행주 대첩", "한산도 대첩", "진주 대첩", "명량 대첩"], 0], ["7년 전쟁이 끝날 때, 이순신이 돌아가는 일본군을 무찌른 곳은?", ["노량 앞바다", "행주산성", "남한산성", "위화도"], 0], ["명과 후금 사이에서 어느 쪽에도 치우치지 않는 중립 외교를 펼친 왕은?", ["광해군", "인조", "선조", "세종"], 0], ["1636년 청이 '임금과 신하의 관계'를 거절한 조선에 쳐들어온 전쟁은?", ["병자호란", "정묘호란", "임진왜란", "정유재란"], 0], ["병자호란 때 인조와 신하들이 피신한 곳은?", ["남한산성", "행주산성", "의주", "강화도 조약"], 0], ["임진왜란 때 승려들이 조직한 군대는?", ["승병", "의병", "관군", "수군"], 0], ["휴전 회담이 성과 없이 끝나자 1597년 일본이 다시 쳐들어온 것은?", ["정유재란", "정묘호란", "병자호란", "갑신정변"], 0], ["모판에 씨를 뿌려 싹이 난 모를 논에 옮겨 심는 농사법은?", ["모내기법", "직파법", "화전", "간척"], 0], ["조선 후기에 쌀이나 옷감 대신 널리 쓰인 화폐는?", ["상평통보", "호패", "공명첩", "족보"], 0], ["조선 시대에 보통 5일마다 열리던 시장은?", ["장시", "우정총국", "향교", "사직단"], 0], ["이름이 비어 있는 관직 임명장으로, 돈이나 곡식을 내면 이름을 써 준 것은?", ["공명첩", "경국대전", "호패", "상평통보"], 0], ["조선 후기 신분제의 변화로 옳은 것은?", ["양반 수는 늘고 상민과 천민 수는 줄었다", "양반 수는 줄고 천민 수는 늘었다", "신분이 모두 사라졌다", "노비가 더 많아졌다"], 0], ["백성의 생활을 돕고 현실 문제를 해결하려고 연구한 학문은?", ["실학", "성리학", "동학", "천문학"], 0], ["산맥과 하천을 잘 알 수 있도록 「대동여지도」를 만든 사람은?", ["김정호", "박지원", "이익", "김홍도"], 0], ["\"청에서 쓰는 수레와 선박을 받아들여 물건을 활발하게 유통해야 합니다.\" 이렇게 주장한 실학자는?", ["박지원", "이익", "김정호", "김옥균"], 0], ["서양에서 만들어 세계를 둥글고 넓게 표현해 조선 사람들의 생각을 바꾼 지도는?", ["「곤여만국전도」", "「대동여지도」", "「한양도」", "「혼일강리역대국도지도」"], 0], ["왕실과 혼인 관계를 맺은 몇몇 가문이 권력을 잡고 나랏일을 마음대로 한 정치는?", ["세도 정치", "중립 외교", "개화 정책", "갑오개혁"], 0], ["강한 왕권을 바탕으로 개혁을 펼쳐 나라의 안정을 꾀한 조선 후기의 왕은?", ["영조와 정조", "태조와 태종", "선조와 인조", "고종과 순종"], 0], ["조선 후기 백성들이 높은 소득을 올리려고 재배한, 상품으로 팔 수 있는 작물이 아닌 것은?", ["상평통보", "인삼", "채소", "담배"], 0], ["양반뿐 아니라 일반 백성이 주인공으로 참여한 조선 후기의 문화는?", ["서민 문화", "양반 문화", "궁중 문화", "불교 문화"], 0], ["조선 후기에 유행한 한글 소설이 아닌 것은?", ["『삼강행실도』", "『홍길동전』", "『춘향전』", "『흥부전』"], 0], ["돈을 받고 사람들에게 소설책을 실감 나게 읽어 주던 사람은?", ["전기수", "소리꾼", "역관", "훈장"], 0], ["탈을 쓰고 춤추거나 연극을 하며 양반을 풍자한 공연은?", ["탈놀이", "판소리", "고누 놀이", "제례"], 0], ["소리꾼이 북장단에 맞추어 노래와 말, 몸동작으로 이야기를 풀어 가는 공연은?", ["판소리", "탈놀이", "궁중 음악", "종묘 제례악"], 0], ["농촌 서민들의 일상생활을 익살스럽게 그린 화가는?", ["김홍도", "신윤복", "이정", "김정호"], 0], ["주로 양반과 여성들의 생활 모습을 그린 화가는?", ["신윤복", "김홍도", "이정", "박지원"], 0], ["그린 사람이 알려지지 않은 경우가 많고, 나무·동물·문자로 서민의 소망을 담은 그림은?", ["민화", "풍속화", "사군자", "세계 지도"], 0], ["당시 사람들의 생활 모습을 생동감 있게 표현한 그림은?", ["풍속화", "민화", "사군자", "지도"], 0], ["김홍도의 그림이 아닌 것은?", ["「월하정인」", "「서당」", "「고누 놀이」"], 0], ["조선 후기 한글 소설이 유행한 까닭으로 알맞은 것은?", ["서당이 널리 보급되고 한글 사용이 늘어서", "한자를 쓰지 못하게 해서", "양반만 읽을 수 있어서", "나라에서 소설을 펴내서"], 0], ["조선 후기에는 웃어른 앞에서도 안경을 마음껏 쓸 수 있었다.", ["O", "X"], 1], ["어린 고종을 대신해 정치를 맡아 경복궁을 고쳐 짓고 서양의 교류 요구를 거절한 사람은?", ["흥선 대원군", "김옥균", "서재필", "전봉준"], 0], ["1876년 조선이 일본과 맺은 최초의 근대적 조약은?", ["강화도 조약", "경국대전", "갑오개혁", "을미사변"], 0], ["강화도 조약으로 연 세 항구는?", ["부산, 원산, 인천", "한양, 개성, 평양", "목포, 군산, 여수", "의주, 진주, 경주"], 0], ["강화도 조약이 조선에 불평등한 까닭은?", ["조선 항구에서 죄를 지은 일본인을 일본 관리가 재판했다", "조선이 일본에 항구를 하나도 열지 않았다", "조선 관리가 일본인을 재판했다", "일본이 조선에 세금을 냈다"], 0], ["1884년 김옥균 등 개화 세력이 우정총국 축하 잔칫날을 틈타 일으킨 정변은?", ["갑신정변", "갑오개혁", "위화도 회군", "을미사변"], 0], ["우리나라 최초로 우편 업무를 맡았던 관청은?", ["우정총국", "성균관", "환구단", "사직단"], 0], ["고부 군수의 횡포에 맞서 농민들을 이끌고 동학 농민 운동을 이끈 인물은?", ["전봉준", "김옥균", "서재필", "흥선 대원군"], 0], ["1894년 노비제와 과거제를 없애 근대 국가의 모습을 갖추기 시작한 개혁은?", ["갑오개혁", "갑신정변", "강화도 조약", "세도 정치"], 0], ["독립신문을 펴내고 독립 협회를 만든 사람은?", ["서재필", "전봉준", "김홍도", "김정호"], 0], ["독립 협회가 자주독립의 의지를 드러내려고 세운 것은?", ["독립문", "숭례문", "환구단", "우정총국"], 0], ["1897년 고종이 환구단에서 황제로 즉위하며 바꾼 나라 이름은?", ["대한 제국", "고려", "조선", "대한민국 임시 정부"], 0], ["1899년 서대문에서 청량리까지 운행을 시작한 교통수단은?", ["전차", "기차", "자동차", "비행기"], 0], ["누구나 사회문제에 대해 자기 생각을 말할 수 있었던 독립 협회의 모임은?", ["만민 공동회", "서당", "장시", "판소리 공연"], 0]]}, "modern": {"name": "일제 강점기 ~ 6·25 전쟁", "qs": [["1905년 일본이 대한 제국의 외교권을 빼앗은 조약은?", ["을사늑약", "강화도 조약", "정전 협정", "5·10 조약"], 0], ["하얼빈에서 이토 히로부미를 처단한 사람은?", ["안중근", "윤봉길", "이봉창", "김구"], 0], ["나랏빚을 갚으려고 국민이 돈을 모은 운동은?", ["국채 보상 운동", "물산 장려 운동", "새마을 운동", "금 모으기 운동"], 0], ["일본이 우리나라의 국권을 완전히 빼앗은 해는?", ["1910년", "1876년", "1919년", "1945년"], 0], ["1919년 전국에서 '대한 독립 만세'를 외친 운동은?", ["3·1 운동", "동학 농민 운동", "6·10 만세 운동", "4·19 혁명"], 0], ["3·1 운동 때 아우내 장터에서 만세 운동을 이끈 학생은?", ["유관순", "안중근", "윤봉길", "김구"], 0], ["3·1 운동 뒤 중국 상하이에 세운 정부는?", ["대한민국 임시 정부", "조선 총독부", "대한 제국", "통감부"], 0], ["봉오동 전투에서 일본군을 물리친 독립군 지도자는?", ["홍범도", "김좌진", "김구", "안창호"], 0], ["청산리 전투에서 크게 이긴 독립군 지도자는?", ["김좌진", "홍범도", "윤봉길", "이순신"], 0], ["훙커우 공원에서 일본 장군들에게 폭탄을 던진 사람은?", ["윤봉길", "이봉창", "안중근", "유관순"], 0], ["한인 애국단을 만들고 임시 정부를 이끈 사람은?", ["김구", "이승만", "안중근", "방정환"], 0], ["임시 정부가 만든 군대는?", ["한국광복군", "별무반", "삼별초", "의병"], 0], ["일제가 우리 이름을 일본식으로 바꾸게 한 정책은?", ["창씨개명", "단발령", "탕평책", "호패법"], 0], ["우리말 사전을 만들려고 노력한 단체는?", ["조선어 학회", "신간회", "독립 협회", "집현전"], 0], ["'어린이'라는 말을 널리 쓰고 어린이날을 만든 사람은?", ["방정환", "주시경", "윤동주", "안창호"], 0], ["일제 강점기에 「서시」 등 시로 독립의 뜻을 지킨 시인은?", ["윤동주", "방정환", "김소월", "정지용"], 0], ["우리 민족이 광복을 맞은 날은?", ["1945년 8월 15일", "1919년 3월 1일", "1950년 6월 25일", "1948년 5월 10일"], 0], ["광복 뒤 남북을 나눈 선은?", ["38도선", "휴전선", "국경선", "적도"], 0], ["1948년 5월 10일 남한에서 처음 실시된 것은?", ["민주적인 총선거", "3·1 운동", "정전 협정", "인천 상륙 작전"], 0], ["1948년 8월 15일에 수립된 것은?", ["대한민국 정부", "대한 제국", "임시 정부", "조선 총독부"], 0], ["대한민국의 첫 대통령은?", ["이승만", "김구", "박정희", "윤보선"], 0], ["1950년 6월 25일 북한의 남침으로 시작된 전쟁은?", ["6·25 전쟁", "임진왜란", "병자호란", "청일 전쟁"], 0], ["6·25 전쟁 때 전세를 바꾼 국군과 유엔군의 작전은?", ["인천 상륙 작전", "한산도 대첩", "살수 대첩", "청산리 전투"], 0], ["중국군이 개입해 국군과 유엔군이 서울에서 다시 물러난 일은?", ["1·4 후퇴", "위화도 회군", "강화도 천도", "인천 상륙"], 0], ["1953년 전쟁을 멈추기로 맺은 협정은?", ["정전 협정", "을사늑약", "강화도 조약", "한일 협정"], 0], ["정전 협정 뒤 남북을 나눈 선은?", ["휴전선", "38도선", "압록강", "한강"], 0], ["6·25 전쟁이 남긴 아픔으로 알맞은 것은?", ["이산가족이 생김", "한글이 사라짐", "고려가 멸망함", "왕이 다시 생김"], 0]]}};
 const ORDER=Object.keys(SETS),GROUPS=6;
-const N=50,LAD={3:24,8:30,16:37,28:46},SNK={48:12,43:18,34:6,25:2,40:22},QC=[5,14,27,33,44];
+const N=50;
+// ===== 판 5종: 칸 배치·색·뱀·사다리 모양이 모두 다름 =====
+const BOARDS=[
+ {name:'한지 놀이판',lad:{3:24,8:30,16:37,28:46},snk:{48:12,43:18,34:6,25:2,40:22},qc:[5,14,27,33,44],
+  c1:'#fbf5e8',c2:'#efe2c6',ln:'#d6c39d',lab:'#7a6a55',end:'#a8322d',
+  sk:{a:'#4fae6c',b:'#2d7445',o:'#1f5232',p:'#d9e98a',pat:'dots'},ld:{type:'wood',a:'#c8934f',b:'#8f5d2a',o:'#6b4220',r:'#d6a464'}},
+ {name:'푸른 바다',lad:{6:26,13:35,21:39,32:47},snk:{45:15,38:17,29:9,49:30,24:4},qc:[7,18,27,36,42],
+  c1:'#e6f4f7',c2:'#cde9ef',ln:'#9ccbd6',lab:'#2f6474',end:'#1f5fa8',
+  sk:{a:'#a66bd6',b:'#6b3aa0',o:'#3f1f66',p:'#ffb347',pat:'bands'},ld:{type:'rope',a:'#e7cf9a',b:'#b8945a',o:'#7d5f30',r:'#f1dfb5'}},
+ {name:'대나무 숲',lad:{2:19,9:31,23:44,27:46},snk:{47:25,36:14,41:20,33:7,16:5},qc:[11,22,30,39,48],
+  c1:'#f0f6e4',c2:'#dcebc6',ln:'#b5cf92',lab:'#4d6a2c',end:'#3d7a2a',
+  sk:{a:'#f2b632',b:'#d1701f',o:'#7a3410',p:'#8a1c1c',pat:'stripes'},ld:{type:'bamboo',a:'#8fc15a',b:'#4f8a2b',o:'#2f5a17',r:'#a8d46f'}},
+ {name:'밤하늘 우주',lad:{4:17,12:34,20:40,26:43},snk:{49:28,37:15,31:10,46:22,24:3},qc:[8,18,29,35,45],
+  c1:'#1c2448',c2:'#232d58',ln:'#3a4680',lab:'#c9d2ff',end:'#e0a526',labbg:'#141a36',
+  sk:{a:'#ff5fb0',b:'#b8237a',o:'#5c0d3c',p:'#ffe36e',pat:'spots'},ld:{type:'metal',a:'#e8edf5',b:'#8a96ab',o:'#4a5468',r:'#cfd7e6'}},
+ {name:'단청 궁궐',lad:{5:27,10:29,18:36,30:48},snk:{44:23,39:19,33:12,26:8,42:20},qc:[7,15,24,35,41],
+  c1:'#fbefe3',c2:'#f3dcc4',ln:'#dcb48c',lab:'#8a4a24',end:'#1d6b6b',
+  sk:{a:'#3fa6b8',b:'#1d6b80',o:'#0e3a46',p:'#f6e27a',pat:'diamond'},ld:{type:'lacquer',a:'#d2463c',b:'#9e2a22',o:'#5e1510',r:'#f0c24b'}}];
+let LAD={},SNK={},QC=[],BI=0;
+const xy=n=>{const r=(n-1)/10|0;let c=(n-1)%10;if(r%2)c=9-c;return[c*100+50,(4-r)*100+50]};
+const curve=p=>{let d=`M${p[0][0]} ${p[0][1]}`;for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;
+ d+=` C${b[0]+(c[0]-a[0])/6} ${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6} ${c[1]-(e[1]-b[1])/6} ${c[0]} ${c[1]}`}return d};
+const line=(x1,y1,x2,y2,c,w,extra='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
+function ladderSVG(T,a,b){const L0=T.ld,[x1,y1]=xy(+a),[x2,y2]=xy(b),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
+ const w=L0.type==='metal'?13:L0.type==='rope'?15:17,px=-uy*w,py=ux*w,sx=x1-ux*22,sy=y1-uy*22,ex=x2-ux*4,ey=y2-uy*4;
+ let r='',rails='';const gap=L0.type==='rope'?26:L0.type==='metal'?22:30;
+ for(let d=24;d<L+6;d+=gap){const cx=sx+ux*d,cy=sy+uy*d;
+  if(L0.type==='rope')r+=line(cx+px,cy+py,cx-px,cy-py,L0.o,5)+line(cx+px,cy+py,cx-px,cy-py,L0.r,3,'stroke-dasharray="2 3"');
+  else r+=line(cx+px,cy+py,cx-px,cy-py,L0.o,L0.type==='metal'?5:7)+line(cx+px,cy+py,cx-px,cy-py,L0.r,L0.type==='metal'?3:4)}
+ for(const k of[1,-1]){const X1=sx+px*k,Y1=sy+py*k,X2=ex+px*k,Y2=ey+py*k;
+  if(L0.type==='rope')rails+=line(X1,Y1,X2,Y2,L0.o,7)+line(X1,Y1,X2,Y2,L0.a,5)+line(X1,Y1,X2,Y2,L0.b,5,'stroke-dasharray="4 4"');
+  else if(L0.type==='bamboo'){rails+=line(X1,Y1,X2,Y2,L0.o,12)+line(X1,Y1,X2,Y2,`url(#ldg${BI})`,8);
+   for(let d=40;d<L;d+=46){const cx=X1+ux*d,cy=Y1+uy*d;rails+=line(cx+px*.45,cy+py*.45,cx-px*.45,cy-py*.45,L0.o,3)}}
+  else if(L0.type==='metal')rails+=line(X1,Y1,X2,Y2,L0.o,8)+line(X1,Y1,X2,Y2,`url(#ldg${BI})`,5);
+  else rails+=line(X1,Y1,X2,Y2,L0.o,10)+line(X1,Y1,X2,Y2,`url(#ldg${BI})`,6);
+  if(L0.type==='lacquer')rails+=`<circle cx="${X2}" cy="${Y2}" r="5" fill="${L0.r}"/><circle cx="${X1}" cy="${Y1}" r="5" fill="${L0.r}"/>`}
+ return`<g><ellipse cx="${sx}" cy="${sy+4}" rx="28" ry="7" fill="#000" opacity=".14"/>${r}${rails}</g>`}
+function snakeSVG(T,a,b,si){const S=T.sk,[x1,y1]=xy(+a),[x2,y2]=xy(b),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),px=-dy/L,py=dx/L;
+ const k=Math.max(2,Math.round(L/110)),amp=Math.min(48,18+L/12),pts=[];
+ for(let i=0;i<=k*2;i++){const t=i/(k*2),w=(i===0||i===k*2)?0:Math.sin(i*Math.PI/2+si)*amp*(1-t*.35);pts.push([x1+dx*t+px*w,y1+dy*t+py*w])}
+ const d=curve(pts),P=`fill="none" stroke-linecap="round"`;
+ const pat={dots:`stroke="${S.p}" stroke-width="3" stroke-dasharray="2 9"`,bands:`stroke="${S.p}" stroke-width="12" stroke-dasharray="5 13" stroke-linecap="butt"`,
+  stripes:`stroke="${S.p}" stroke-width="12" stroke-dasharray="3 9" stroke-linecap="butt"`,spots:`stroke="${S.p}" stroke-width="7" stroke-dasharray="0.1 15"`,
+  diamond:`stroke="${S.p}" stroke-width="5" stroke-dasharray="7 7"`}[S.pat];
+ return`<g><path d="${d}" ${P} stroke="${S.o}" stroke-width="17"/><path d="${d}" ${P} stroke="url(#skg${BI})" stroke-width="12"/><path d="${d}" fill="none" stroke-linecap="round" ${pat} opacity=".9"/>
+ <path d="M${x1} ${y1-12} l0 -8 m0 0 l-4 -5 m4 5 l4 -5" stroke="#e0312b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+ <ellipse cx="${x1}" cy="${y1}" rx="18" ry="14" fill="${S.b}" stroke="${S.o}" stroke-width="3"/><ellipse cx="${x1}" cy="${y1+4}" rx="9" ry="5" fill="${S.a}"/>
+ <circle cx="${x1-7}" cy="${y1-4}" r="4" fill="#fff"/><circle cx="${x1+7}" cy="${y1-4}" r="4" fill="#fff"/><circle cx="${x1-6}" cy="${y1-4}" r="2" fill="#1b1b1b"/><circle cx="${x1+8}" cy="${y1-4}" r="2" fill="#1b1b1b"/></g>`}
+function drawBoard(i){BI=((+i||0)%BOARDS.length+BOARDS.length)%BOARDS.length;const T=BOARDS[BI];LAD=T.lad;SNK=T.snk;QC=T.qc;
+ const B=$('board');B.style.setProperty('--c1',T.c1);B.style.setProperty('--c2',T.c2);B.style.setProperty('--cl',T.ln);B.style.setProperty('--lab',T.lab);
+ B.style.setProperty('--labbg',T.labbg||T.c1);B.style.setProperty('--end',T.end);
+ let h='',lb='';for(let row=4;row>=0;row--)for(let c=0;c<10;c++){const n=row*10+(row%2?9-c:c)+1;
+  h+=`<div class="cell${n===N?' end':''}${n===1?' start':''}"></div>`;lb+=`<div>${n===N?'':`<span>${n}</span>`}${QC.includes(n)?'<i>?</i>':''}</div>`}
+ $('cells').innerHTML=h;$('labels').innerHTML=lb;
+ let s=`<defs><linearGradient id="ldg${BI}" x1="0" x2="1"><stop offset="0" stop-color="${T.ld.a}"/><stop offset="1" stop-color="${T.ld.b}"/></linearGradient>
+ <linearGradient id="skg${BI}" x1="0" x2="1"><stop offset="0" stop-color="${T.sk.a}"/><stop offset="1" stop-color="${T.sk.b}"/></linearGradient></defs>`;
+ for(const[a,b]of Object.entries(LAD))s+=ladderSVG(T,a,b);
+ Object.entries(SNK).forEach(([a,b],si)=>s+=snakeSVG(T,a,b,si));
+ $('art').innerHTML=s}
+
 const COL=['#c0392b','#1f5fa8','#2e8b57','#d9a21b','#7b3fa0','#e07b39'];
 const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -217,36 +281,7 @@ function poolOf(R){
 
 /* ================= 학생(모둠 기기) ================= */
 function studentInit(){
-const xy=n=>{const r=(n-1)/10|0;let c=(n-1)%10;if(r%2)c=9-c;return[c*100+50,(4-r)*100+50]};
-// 판 그리기
-{let h='',lb='';for(let row=4;row>=0;row--)for(let c=0;c<10;c++){const n=row*10+(row%2?9-c:c)+1;
- h+=`<div class="cell${QC.includes(n)?' q':''}${n===N?' end':''}${n===1?' start':''}"></div>`;lb+=`<div>${n===N?'':`<span>${n}</span>`}${QC.includes(n)?'<i>?</i>':''}</div>`}
- $('cells').innerHTML=h;$('labels').innerHTML=lb;
- let s='';
- s+=`<defs><linearGradient id="wd" x1="0" x2="1"><stop offset="0" stop-color="#c8934f"/><stop offset="1" stop-color="#8f5d2a"/></linearGradient>
- <linearGradient id="sk" x1="0" x2="1"><stop offset="0" stop-color="#4fae6c"/><stop offset="1" stop-color="#2d7445"/></linearGradient></defs>`;
- // 사다리: 여러 방향으로 비스듬히
- for(const[a,b]of Object.entries(LAD)){const[x1,y1]=xy(+a),[x2,y2]=xy(b),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,px=-uy*17,py=ux*17;
-  const sx=x1-ux*22,sy=y1-uy*22,ex=x2+ux*-4,ey=y2+uy*-4;let r='';
-  for(let d=26;d<L+6;d+=30){const cx=sx+ux*d,cy=sy+uy*d;
-   r+=`<line x1="${cx+px}" y1="${cy+py}" x2="${cx-px}" y2="${cy-py}" stroke="#6b4220" stroke-width="7" stroke-linecap="round"/><line x1="${cx+px}" y1="${cy+py}" x2="${cx-px}" y2="${cy-py}" stroke="#d6a464" stroke-width="4" stroke-linecap="round"/>`}
-  s+=`<g><ellipse cx="${sx}" cy="${sy+4}" rx="28" ry="7" fill="#000" opacity=".12"/>${r}
-  ${[1,-1].map(k=>`<line x1="${sx+px*k}" y1="${sy+py*k}" x2="${ex+px*k}" y2="${ey+py*k}" stroke="#6b4220" stroke-width="10" stroke-linecap="round"/><line x1="${sx+px*k}" y1="${sy+py*k}" x2="${ex+px*k}" y2="${ey+py*k}" stroke="url(#wd)" stroke-width="6" stroke-linecap="round"/>`).join('')}</g>`}
- // 뱀: 머리에서 꼬리까지 구불구불, 길이에 따라 굽이 수가 달라짐
- const curve=p=>{let d=`M${p[0][0]} ${p[0][1]}`;for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;
-  d+=` C${b[0]+(c[0]-a[0])/6} ${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6} ${c[1]-(e[1]-b[1])/6} ${c[0]} ${c[1]}`}return d};
- Object.entries(SNK).forEach(([a,b],si)=>{const[x1,y1]=xy(+a),[x2,y2]=xy(b),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),px=-dy/L,py=dx/L;
-  const k=Math.max(2,Math.round(L/110)),amp=Math.min(48,18+L/12),pts=[];
-  for(let i=0;i<=k*2;i++){const t=i/(k*2),w=(i===0||i===k*2)?0:Math.sin(i*Math.PI/2+si)*amp*(1-t*.35);pts.push([x1+dx*t+px*w,y1+dy*t+py*w])}
-  const d=curve(pts),hx=x1,hy=y1;
-  s+=`<g><path d="${d}" fill="none" stroke="#1f5232" stroke-width="17" stroke-linecap="round"/>
-  <path d="${d}" fill="none" stroke="url(#sk)" stroke-width="12" stroke-linecap="round"/>
-  <path d="${d}" fill="none" stroke="#d9e98a" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity=".9"/>
-  <path d="M${hx} ${hy-12} l0 -8 m0 0 l-4 -5 m4 5 l4 -5" stroke="#c0392b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-  <ellipse cx="${hx}" cy="${hy}" rx="18" ry="14" fill="#2d7445" stroke="#1f5232" stroke-width="3"/>
-  <ellipse cx="${hx}" cy="${hy+4}" rx="9" ry="5" fill="#4fae6c"/>
-  <circle cx="${hx-7}" cy="${hy-4}" r="4" fill="#fff"/><circle cx="${hx+7}" cy="${hy-4}" r="4" fill="#fff"/><circle cx="${hx-6}" cy="${hy-4}" r="2" fill="#1b1b1b"/><circle cx="${hx+8}" cy="${hy-4}" r="2" fill="#1b1b1b"/></g>`});
- $('art').innerHTML=s}
+drawBoard(0);
 
 const pip={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const die=n=>{$('die').innerHTML=[...Array(9)].map((_,i)=>`<span class="${pip[n].includes(i)?'on':''}"></span>`).join('')};die(1);
@@ -340,11 +375,12 @@ $('joinBtn').onclick=async()=>{
  S.offline=false;S.code=c;ls.set('snakeJoin',{c,g:S.g});
  S.ref=db.ref(ROOT+c);S.round=null;
  S.ref.on('value',x=>{const R=x.val();if(!R){return}S.R=R;
+  if((+R.board||0)!==BI){drawBoard(R.board);draw()}
   if(S.round!==null&&R.round!==S.round){S.round=R.round;ov('qov',false);openSetup();return}
   S.round=R.round;if($('setup').classList.contains('show'))$('poolInfo').textContent='문제: '+poolOf(S.R).label});
  $('roomChip').textContent=`방 ${c} · ${S.g}모둠`;$('roomChip').classList.remove('hide');
  ov('join',false);await withTimeout(S.ref.once('value')).catch(()=>{});openSetup()};
-$('offBtn').onclick=()=>{if(pickRef){pickRef.off();pickRef=null}S.offline=true;S.ref=null;S.R=null;$('roomChip').classList.add('hide');ov('join',false);openSetup()};
+$('offBtn').onclick=()=>{drawBoard(Math.random()*BOARDS.length|0);if(pickRef){pickRef.off();pickRef=null}S.offline=true;S.ref=null;S.R=null;$('roomChip').classList.add('hide');ov('join',false);openSetup()};
 openJoin();
 }
 
@@ -364,7 +400,8 @@ function teacherInit(){
   for(let k=0;k<40;k++){const c=String(1000+Math.floor(Math.random()*9000));
    // 이미 쓰는 번호면 건너뜀 (비어 있을 때만 차지)
    const r=await db.ref(ROOT+c+'/created').transaction(v=>v?undefined:Date.now());
-   if(r.committed){await db.ref(ROOT+c).update({created:TS(),round:1,units:['silla'],custom:{on:false,text:''}});return c}}
+   if(r.committed){const last=ls.get('snakeLastBoard');let bd=Math.random()*BOARDS.length|0;if(bd===last)bd=(bd+1)%BOARDS.length;ls.set('snakeLastBoard',bd);
+    await db.ref(ROOT+c).update({created:TS(),round:1,board:bd,units:['silla'],custom:{on:false,text:''}});return c}}
   throw new Error('방 번호를 못 만들었어요')}
  function open(code){if(T.ref)T.ref.off();T.code=code;ls.set('snakeTeacherRoom',code);$('tCode').textContent=code;
   T.ref=db.ref(ROOT+code);let first=true;
@@ -372,6 +409,8 @@ function teacherInit(){
  function render(first){const R=T.R,u=arr(R.units);
   $('tUnits').querySelectorAll('input').forEach(x=>x.checked=u.includes(x.value));
   if(first){$('tCustom').value=(R.custom&&R.custom.text)||'';$('tCustomOn').checked=!!(R.custom&&R.custom.on)}
+  const bd=+R.board||0;$('tThemes').innerHTML=BOARDS.map((t,i)=>`<button data-b="${i}" class="${i===bd?'sel':''}"><span class="sw"><i style="background:${t.c2}"></i><i style="background:${t.sk.a}"></i><i style="background:${t.ld.a}"></i></span>${esc(t.name)}</button>`).join('');
+  $('tThemes').querySelectorAll('button').forEach(x=>x.onclick=()=>{if(T.ref){ls.set('snakeLastBoard',+x.dataset.b);T.ref.update({board:+x.dataset.b})}});
   $('tRoundInfo').textContent=`${R.round||1}번째 판 · 문제: ${poolOf(R).label}`;
   const G=R.groups||{},fins=Object.entries(G).filter(([,g])=>g.round===R.round&&g.fin&&g.finAt).sort((a,b)=>a[1].finAt-b[1].finAt).map(([k])=>k);
   $('tGroups').innerHTML=[...Array(GROUPS)].map((_,i)=>{const k=String(i+1),g=G[k];
